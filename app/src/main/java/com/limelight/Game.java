@@ -224,6 +224,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private InputCaptureProvider inputCaptureProvider;
     private int modifierFlags = 0;
     private boolean grabbedInput = true;
+    private boolean controllerMotionCaptureWarningLogged;
     private boolean cursorVisible = false;
     private boolean isPanZoomMode = false;
     private boolean synthClickPending = false;
@@ -3196,6 +3197,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public boolean handleMotionEvent(View view, MotionEvent event) {
         // Pass through mouse/touch/joystick input if we're not grabbing
         if (!grabbedInput) {
+            if (!controllerMotionCaptureWarningLogged &&
+                    (event.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0) {
+                controllerMotionCaptureWarningLogged = true;
+                LimeLog.warning("Gamepad motion not forwarded because Artemis input capture is disabled");
+            }
             return false;
         }
 

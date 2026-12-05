@@ -502,7 +502,24 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     @Override
     public void onInputDeviceAdded(int deviceId) {
-        // Nothing happening here yet
+        if (stopped) {
+            return;
+        }
+
+        InputDevice device = InputDevice.getDevice(deviceId);
+        if (device == null || (!hasJoystickAxes(device) && !hasGamepadButtons(device)) ||
+                inputDeviceContexts.get(deviceId) != null) {
+            return;
+        }
+
+        InputDeviceContext context = createInputDeviceContextForDevice(device);
+        inputDeviceContexts.put(deviceId, context);
+        hasGameController = true;
+        LimeLog.info("Added controller: " + context.name + " (" + deviceId + ")");
+
+        if (dualSenseBridgeStreamConnected && !prefConfig.controllerKbmMode) {
+            assignControllerNumberIfNeeded(context);
+        }
     }
 
     @Override
@@ -1008,7 +1025,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         LimeLog.info("Creating controller context for device: "+devName);
         LimeLog.info("Vendor ID: " + dev.getVendorId());
         LimeLog.info("Product ID: "+dev.getProductId());
-        LimeLog.info(dev.toString());
+        LimeLog.info("InputDevice sources=0x" + Integer.toHexString(dev.getSources()) +
+                ", external=" + isExternal(dev));
 
         context.inputDevice = dev;
         context.name = devName;
@@ -1515,7 +1533,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
         assignControllerNumberIfNeeded(originalContext);
         if (originalContext instanceof InputDeviceContext) {
-            ((InputDeviceContext) originalContext).maybeRenegotiateDirectDualSense();
+            InputDeviceContext inputContext = (InputDeviceContext) originalContext;
+            inputContext.maybeRenegotiateDirectDualSense();
         }
 
         // Take the context's controller number and fuse all inputs with the same number
@@ -1666,6 +1685,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     leftTrigger, rightTrigger,
                     leftStickX, leftStickY,
                     rightStickX, rightStickY);
+        }
+
+        if (originalContext instanceof InputDeviceContext) {
+            InputDeviceContext inputContext = (InputDeviceContext) originalContext;
+            if (!inputContext.firstForwardedInputLogged) {
+                inputContext.firstForwardedInputLogged = true;
+                LimeLog.info("Gamepad input submitted to stream: name=" + inputContext.name +
+                        ", controller=" + controllerNumber +
+                        ", mouseEmulation=" + originalContext.mouseEmulationActive);
+            }
         }
     }
 
@@ -3501,6 +3530,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         }
 
+        if (!context.firstMotionInputLogged) {
+            context.firstMotionInputLogged = true;
+            LimeLog.info("Gamepad motion received: name=" + context.name +
+                    ", vid=0x" + Integer.toHexString(context.vendorId) +
+                    ", pid=0x" + Integer.toHexString(context.productId) +
+                    ", source=0x" + Integer.toHexString(event.getSource()) +
+                    ", axes=[" + lsX + "," + lsY + "," + rsX + "," + rsY +
+                    "," + lt + "," + rt + "]");
+        }
+
         handleAxisSet(context, lsX, lsY, rsX, rsY, lt, rt, hatX, hatY);
 
         return true;
@@ -4466,6 +4505,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private boolean handleButtonDown(InputDeviceContext context, KeyEvent event) {
         if (context == null) {
             return true;
+        }
+
+        if (!context.firstButtonInputLogged) {
+            context.firstButtonInputLogged = true;
+            LimeLog.info("Gamepad button received: name=" + context.name +
+                    ", vid=0x" + Integer.toHexString(context.vendorId) +
+                    ", pid=0x" + Integer.toHexString(context.productId) +
+                    ", source=0x" + Integer.toHexString(event.getSource()) +
+                    ", keyCode=" + event.getKeyCode());
         }
 
         int keyCode = handleRemapping(context, event);
@@ -5458,6 +5506,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public short accelReportRateHz;
 
         public InputDevice inputDevice;
+        private boolean firstButtonInputLogged;
+        private boolean firstMotionInputLogged;
+        private boolean firstForwardedInputLogged;
         private byte directExtendedAcceptedMode = -1;
         private int directExtendedRequestAttempts;
         private long directExtendedRequestAtMs;
