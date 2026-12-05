@@ -771,6 +771,9 @@
     <string name="debug_info_stop_vibration">Stop Vibration</string>
     <string name="debug_info_refresh_gamepad_info">Tap to refresh gamepad info</string>
     <string name="debug_info_refresh_gamepad_list">Refresh gamepad list</string>
+    <string name="debug_info_copy_controller_logs">Copy controller logs</string>
+    <string name="debug_info_controller_logs_copied">Controller logs copied</string>
+    <string name="debug_info_no_controller_logs">No controller events logged yet</string>
     <string name="debug_info_test_gamepad_rumble">Test gamepad rumble</string>
     <string name="pref_enter_value_0_9999">Please enter a value between 0 and 9999.</string>
     <string name="pref_set_success">Settings saved successfully!</string>

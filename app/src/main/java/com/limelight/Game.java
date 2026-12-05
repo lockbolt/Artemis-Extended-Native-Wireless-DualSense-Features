@@ -3200,7 +3200,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             if (!controllerMotionCaptureWarningLogged &&
                     (event.getSource() & InputDevice.SOURCE_CLASS_JOYSTICK) != 0) {
                 controllerMotionCaptureWarningLogged = true;
-                LimeLog.warning("Gamepad motion not forwarded because Artemis input capture is disabled");
+                LimeLog.controllerWarning("Gamepad motion not forwarded because Artemis input capture is disabled");
             }
             return false;
         }

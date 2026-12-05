@@ -515,7 +515,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         InputDeviceContext context = createInputDeviceContextForDevice(device);
         inputDeviceContexts.put(deviceId, context);
         hasGameController = true;
-        LimeLog.info("Added controller: " + context.name + " (" + deviceId + ")");
+        LimeLog.controllerInfo("Gamepad hot-plug added: id=" + deviceId +
+                ", vid=0x" + Integer.toHexString(context.vendorId) +
+                ", pid=0x" + Integer.toHexString(context.productId));
 
         if (dualSenseBridgeStreamConnected && !prefConfig.controllerKbmMode) {
             assignControllerNumberIfNeeded(context);
@@ -1026,6 +1028,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         LimeLog.info("Vendor ID: " + dev.getVendorId());
         LimeLog.info("Product ID: "+dev.getProductId());
         LimeLog.info("InputDevice sources=0x" + Integer.toHexString(dev.getSources()) +
+                ", external=" + isExternal(dev));
+        LimeLog.controllerInfo("Android gamepad context: id=" + dev.getId() +
+                ", vid=0x" + Integer.toHexString(dev.getVendorId()) +
+                ", pid=0x" + Integer.toHexString(dev.getProductId()) +
+                ", sources=0x" + Integer.toHexString(dev.getSources()) +
                 ", external=" + isExternal(dev));
 
         context.inputDevice = dev;
@@ -1691,8 +1698,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             InputDeviceContext inputContext = (InputDeviceContext) originalContext;
             if (!inputContext.firstForwardedInputLogged) {
                 inputContext.firstForwardedInputLogged = true;
-                LimeLog.info("Gamepad input submitted to stream: name=" + inputContext.name +
-                        ", controller=" + controllerNumber +
+                LimeLog.controllerInfo("Gamepad input submitted to stream: controller=" + controllerNumber +
                         ", mouseEmulation=" + originalContext.mouseEmulationActive);
             }
         }
@@ -1710,6 +1716,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         dualSenseBridgeStreamConnected = true;
+        LimeLog.controllerInfo("Controller input stream connected");
         DualSenseBridge.setStreamActive(true);
         dualSenseBridgeLastInputAtMs = 0;
         dualSenseBridgeContext.lastExtendedAcceptedMode = -1;
@@ -3532,8 +3539,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         if (!context.firstMotionInputLogged) {
             context.firstMotionInputLogged = true;
-            LimeLog.info("Gamepad motion received: name=" + context.name +
-                    ", vid=0x" + Integer.toHexString(context.vendorId) +
+            LimeLog.controllerInfo("Gamepad motion received: vid=0x" + Integer.toHexString(context.vendorId) +
                     ", pid=0x" + Integer.toHexString(context.productId) +
                     ", source=0x" + Integer.toHexString(event.getSource()) +
                     ", axes=[" + lsX + "," + lsY + "," + rsX + "," + rsY +
@@ -4509,8 +4515,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         if (!context.firstButtonInputLogged) {
             context.firstButtonInputLogged = true;
-            LimeLog.info("Gamepad button received: name=" + context.name +
-                    ", vid=0x" + Integer.toHexString(context.vendorId) +
+            LimeLog.controllerInfo("Gamepad button received: vid=0x" + Integer.toHexString(context.vendorId) +
                     ", pid=0x" + Integer.toHexString(context.productId) +
                     ", source=0x" + Integer.toHexString(event.getSource()) +
                     ", keyCode=" + event.getKeyCode());

@@ -20,6 +20,13 @@
         android:text="@string/debug_info_refresh_gamepad_list" />
 
     <Button
+        android:id="@+id/bt_copy_controller_logs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:onClick="onClick"
+        android:text="@string/debug_info_copy_controller_logs" />
+
+    <Button
         android:id="@+id/bt_vibrator_gamepad"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

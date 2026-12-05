@@ -3,6 +3,8 @@ package com.limelight;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.DialogInterface;
 import android.hardware.Sensor;
 import android.media.AudioAttributes;
@@ -150,6 +152,22 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
             return;
         }
 
+        if (v.getId() == R.id.bt_copy_controller_logs) {
+            String diagnostics = LimeLog.getControllerDiagnostics();
+            if (diagnostics.isEmpty()) {
+                Toast.makeText(this, R.string.debug_info_no_controller_logs, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                throw new IllegalStateException("Clipboard service is unavailable");
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText("Artemis controller diagnostics", diagnostics));
+            Toast.makeText(this, R.string.debug_info_controller_logs_copied, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         if (v.getId() == R.id.bt_vibrator_value) {
             SeekBar mSeekBar = getSeekBar();
             AlertDialog.Builder editDialog = new AlertDialog.Builder(this);
@@ -248,6 +266,13 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
             }
         }
         tx_gamepad_info.setText(getString(R.string.debug_info_number_of_gamepads) + ids.size() + "\n" + sb.toString());
+        LimeLog.controllerInfo("Debug Info gamepad refresh: count=" + ids.size());
+        for (InputDevice device : ids) {
+            LimeLog.controllerInfo("Android gamepad: id=" + device.getId() +
+                    ", vid=0x" + Integer.toHexString(device.getVendorId()) +
+                    ", pid=0x" + Integer.toHexString(device.getProductId()) +
+                    ", sources=0x" + Integer.toHexString(device.getSources()));
+        }
     }
 
     private static InputDevice.MotionRange getMotionRangeForJoystickAxis(InputDevice dev, int axis) {
