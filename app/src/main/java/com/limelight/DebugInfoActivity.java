@@ -32,6 +32,7 @@ import java.util.List;
 public class DebugInfoActivity extends AppCompatActivity implements View.OnClickListener {
 
     private TextView tx_gamepad_info;
+    private TextView tx_device_info;
     private Vibrator vibrator;
     private Button bt_vibrator;
     private List<InputDevice> ids = new ArrayList<>();
@@ -45,7 +46,7 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
         setContentView(R.layout.activity_axitest);
 
         tx_gamepad_info = findViewById(R.id.tx_game_pad_info);
-        TextView tx_content = findViewById(R.id.tx_content);
+        tx_device_info = findViewById(R.id.tx_content);
         bt_vibrator = findViewById(R.id.bt_vibrator);
         bt_vibrator_value = findViewById(R.id.bt_vibrator_value);
 
@@ -58,7 +59,7 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
         sb.append("\t" + getString(R.string.debug_info_api_version) + Build.VERSION.SDK_INT);
         sb.append("\n" + getString(R.string.debug_info_kernel_version) + kernelVersion);
         sb.append("\n" + getString(R.string.debug_info_brand_model) + DeviceUtils.getManufacturer() + "\t-\t" + DeviceUtils.getModel());
-        tx_content.setText(sb.toString());
+        tx_device_info.setText(sb.toString());
 
         boolean hasVibrator = ((Vibrator) getSystemService(Context.VIBRATOR_SERVICE)).hasVibrator();
         String content = hasVibrator ? getString(R.string.debug_info_has_vibration_motor) : getString(R.string.debug_info_no_vibration_motor);
@@ -153,17 +154,27 @@ public class DebugInfoActivity extends AppCompatActivity implements View.OnClick
         }
 
         if (v.getId() == R.id.bt_copy_controller_logs) {
-            String diagnostics = LimeLog.getControllerDiagnostics();
-            if (diagnostics.isEmpty()) {
-                Toast.makeText(this, R.string.debug_info_no_controller_logs, Toast.LENGTH_SHORT).show();
-                return;
+            String controllerEvents = LimeLog.getControllerDiagnostics();
+            StringBuilder report = new StringBuilder();
+            report.append("Artemis debug report\n")
+                    .append("Application: ").append(BuildConfig.APPLICATION_ID).append('\n')
+                    .append("Version: ").append(BuildConfig.VERSION_NAME).append("\n\n")
+                    .append("=== Android device ===\n")
+                    .append(tx_device_info.getText()).append("\n\n")
+                    .append("=== Gamepad details ===\n")
+                    .append(tx_gamepad_info.getText()).append("\n\n")
+                    .append("=== Controller event trace ===\n");
+            if (controllerEvents.isEmpty()) {
+                report.append(getString(R.string.debug_info_no_controller_logs)).append('\n');
+            } else {
+                report.append(controllerEvents);
             }
 
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard == null) {
                 throw new IllegalStateException("Clipboard service is unavailable");
             }
-            clipboard.setPrimaryClip(ClipData.newPlainText("Artemis controller diagnostics", diagnostics));
+            clipboard.setPrimaryClip(ClipData.newPlainText("Artemis full debug report", report.toString()));
             Toast.makeText(this, R.string.debug_info_controller_logs_copied, Toast.LENGTH_SHORT).show();
             return;
         }
